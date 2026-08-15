@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatBot AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <!-- Tambahkan marked.js untuk merender Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="container mt-4">
+        <h1 class="text-center mb-4">Ollama ChatBot</h1>
+
+        <div id="chat-box" class="mb-3 p-3 border rounded" style="height: 700px; overflow-y: scroll;"></div>
+
+        <div class="input-group">
+            <textarea id="user-input" class="form-control" rows="3" placeholder="Ketik pesan (Enter untuk baris baru, Ctrl+Enter untuk kirim)..." onkeydown="handleKeyDown(event)"></textarea>
+            <button class="btn btn-primary" onclick="sendMessage()">Kirim</button>
+        </div>
+    </div>
+
+    <script>
+        function handleKeyDown(event) {
+            if (event.ctrlKey && event.key === 'Enter') {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            const userInput = document.getElementById('user-input');
+            const message = userInput.value;
+            if (!message) {
+                return;
+            }
+            const chatBox = document.getElementById('chat-box');
+            chatBox.innerHTML += `<div class="text-end mb-3"><span class="badge bg-primary">You: </span><p class="mt-1 mb-0">${message}</p></div>`;
+            userInput.value = '';
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            const response = await fetch('/chat',{
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ message: message })
+            });
+
+            if (response.ok){
+                const data = await response.json();
+                // Ubah response teks biasa menjadi HTML dengan markdown
+                const formattedResponse = marked.parse(data.response);
+                chatBox.innerHTML += `<div class="text-start mb-3"><span class="badge bg-secondary">AI: </span><div class="mt-2">${formattedResponse}</div></div>`;
+                userInput.value="";
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+            else {
+                chatBox.innerHTML += `<div class="text-start mb-3"><span class="badge bg-secondary">AI: </span><p class="text-danger mt-2">Error: ${response.statusText}</p></div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+
+</body>
+</html>
